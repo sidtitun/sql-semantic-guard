@@ -194,6 +194,7 @@ class RelationshipRole:
     cardinality: str
     allowed_direction: str = "both"
     description: str | None = None
+    target_on_filters: Sequence[SemanticFilter] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "id", _semantic_id(self.id, "relationship role id"))
@@ -213,6 +214,19 @@ class RelationshipRole:
         if direction not in _DIRECTIONS:
             raise CatalogError(f"allowed_direction must be one of {sorted(_DIRECTIONS)}")
         object.__setattr__(self, "allowed_direction", direction)
+        filters = tuple(self.target_on_filters)
+        if not all(isinstance(item, SemanticFilter) for item in filters):
+            raise CatalogError("target_on_filters must contain SemanticFilter definitions")
+        if any(
+            item.operator != "eq"
+            or len(item.values) != 1
+            or type(item.values[0]) not in (str, int, bool)
+            for item in filters
+        ):
+            raise CatalogError("target ON filters require equality with a string, int, or bool")
+        if len({item.column.lower() for item in filters}) != len(filters):
+            raise CatalogError("target ON filters must reference distinct columns")
+        object.__setattr__(self, "target_on_filters", filters)
 
     def fans_out_from(self, entity_id: str) -> bool:
         if entity_id == self.from_entity:
@@ -353,6 +367,23 @@ class SemanticCatalog:
                     {
                         "from_columns": list(item.from_columns),
                         "to_columns": list(item.to_columns),
+                        **(
+                            {
+                                "target_on_filters": [
+                                    {
+                                        "column": filt.column,
+                                        "operator": filt.operator,
+                                        "value_count": len(filt.values),
+                                        **({"values": list(filt.values)} if include_values else {}),
+                                    }
+                                    for filt in sorted(
+                                        item.target_on_filters, key=lambda value: value.column
+                                    )
+                                ]
+                            }
+                            if item.target_on_filters
+                            else {}
+                        ),
                     }
                     if include_physical
                     else {}
@@ -429,6 +460,9 @@ class SemanticCatalogIndex:
             right = self.entities[relationship.to_entity].table
             self._require_columns(left, relationship.from_columns, relationship.id)
             self._require_columns(right, relationship.to_columns, relationship.id)
+            self._require_columns(
+                right, [item.column for item in relationship.target_on_filters], relationship.id
+            )
             if not self._declared_fk(
                 left, relationship.from_columns, right, relationship.to_columns
             ):
@@ -517,6 +551,8 @@ def check_semantic_catalog(
     semantic: SemanticCatalogIndex,
     params: Mapping[str, Any],
     enforcement: str,
+    *,
+    proved_direct_role: RelationshipRole | None = None,
 ) -> list[Violation]:
     """Validate semantic measure definitions, filters, and direct fan-out."""
     severity = Severity.ERROR if enforcement == "block" else Severity.WARNING
@@ -634,6 +670,8 @@ def check_semantic_catalog(
 
         for joined_entity in source_entities - {measure.entity}:
             roles = semantic.relationship_between(measure.entity, joined_entity)
+            if proved_direct_role is not None:
+                roles = [role for role in roles if role.id == proved_direct_role.id]
             if not roles:
                 violations.append(
                     Violation(

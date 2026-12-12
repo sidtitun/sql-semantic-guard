@@ -132,3 +132,80 @@ def test_rewritten_sql_executes(engine, guard):
     with engine.connect() as conn:
         rows = conn.exec_driver_sql(result.sql).fetchall()
     assert 0 < len(rows) <= 500
+
+
+def test_direct_role_left_join_preserves_unmatched_parent_on_postgres(engine):
+    """Execute only the proven join, retaining rows without an eligible match."""
+    from sqlguard import (
+        Catalog,
+        Code,
+        DirectJoinIntent,
+        QueryIntent,
+        RelationshipRole,
+        SemanticCatalog,
+        SemanticEntity,
+        SemanticFilter,
+    )
+
+    catalog = Catalog.from_dict(
+        {
+            "sg_role_claims": {
+                "columns": {"id": "bigint", "owner_id": "bigint"},
+                "foreign_keys": [
+                    {
+                        "columns": ["owner_id"],
+                        "ref_table": "sg_role_people",
+                        "ref_columns": ["id"],
+                    }
+                ],
+            },
+            "sg_role_people": {"columns": {"id": "bigint", "eligible": "boolean"}},
+        }
+    )
+    semantic = SemanticCatalog(
+        "join-role-v1",
+        (
+            SemanticEntity("claim", "sg_role_claims", ("id",)),
+            SemanticEntity("person", "sg_role_people", ("id",)),
+        ),
+        relationships=(
+            RelationshipRole(
+                "eligible_owner",
+                "claim",
+                "person",
+                ("owner_id",),
+                ("id",),
+                "many_to_one",
+                target_on_filters=(SemanticFilter("eligible", "eq", (True,)),),
+            ),
+        ),
+    )
+    guard = SQLGuard(
+        catalog,
+        Policy(intent_enforcement="block", default_limit=None, on_missing_stats="ignore"),
+        semantic_catalog=semantic,
+    )
+    intent = QueryIntent(direct_join=DirectJoinIntent("eligible_owner", semantic.digest, "left"))
+    sql = (
+        "SELECT c.id, p.id FROM sg_role_claims c "
+        "LEFT JOIN sg_role_people p ON c.owner_id = p.id AND p.eligible = TRUE "
+        "ORDER BY c.id"
+    )
+    result = guard.validate(sql, intent=intent)
+    assert result.valid, result.to_dict()
+    assert result.sql is not None
+    misplaced = guard.validate(sql.replace("AND p.eligible", "WHERE p.eligible"), intent=intent)
+    assert not misplaced.valid and misplaced.sql is None
+    assert any(item.code is Code.INTENT_UNDECIDABLE for item in misplaced.violations)
+
+    with engine.begin() as conn:
+        conn.exec_driver_sql(
+            "CREATE TEMP TABLE sg_role_people (id BIGINT PRIMARY KEY, eligible BOOLEAN) ON COMMIT DROP"
+        )
+        conn.exec_driver_sql(
+            "CREATE TEMP TABLE sg_role_claims (id BIGINT PRIMARY KEY, owner_id BIGINT) ON COMMIT DROP"
+        )
+        conn.exec_driver_sql("INSERT INTO sg_role_people VALUES (10, TRUE), (11, FALSE)")
+        conn.exec_driver_sql("INSERT INTO sg_role_claims VALUES (1, 10), (2, 11), (3, NULL)")
+        rows = conn.exec_driver_sql(result.sql).fetchall()
+    assert rows == [(1, 10), (2, None), (3, None)]

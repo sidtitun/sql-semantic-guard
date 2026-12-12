@@ -104,16 +104,18 @@ test plans, risks) under [plans/](plans/README.md).
 
 *Goal: detect valid-but-wrong SQL by checking governed business intent and by
 measuring semantic failures with trustworthy evaluation oracles.*
-*Research review: [October 2026](research/2026-10-text-to-sql-review.md) ·
-Detailed plan: [plans/phase-6-semantic-reliability.md](plans/phase-6-semantic-reliability.md)*
+*Research: [October 2026](research/2026-10-text-to-sql-review.md) ·
+[December 2026](research/2026-12-text-to-sql-evidence-grounding.md) ·
+[Phase design](plans/phase-6-semantic-reliability.md) ·
+[Implementation order and test gates](plans/next-semantic-catalog-increments.md)*
 
 | # | Item | Prio | Effort | Acceptance criterion |
 |---|---|:---:|:---:|---|
-| 6.1 | **Typed query intent** — independently specify measures, dimensions, filters, aggregation, grain, ordering, distinctness, and top-k; compare with final SQL facets | P0 | 5 d | Deterministic semantic mutations are blocked with ≤2% false blocks on adjudicated matches |
-| 6.2 | **Governed semantic catalog** — versioned metrics, dimensions, grains, relationship roles, mandatory filters, and evidence; import dbt semantic artifacts | P0 | 7 d | Wrong role, fan-out double counting, and incompatible aggregation grain are detected |
+| 6.1 | **Typed query intent (implemented, opt-in)** — independently specify measures, dimensions, filters, aggregation, grain, ordering, distinctness, and top-k; compare with final SQL facets | P0 | 5 d | Deterministic semantic mutations are blocked with ≤2% false blocks on adjudicated matches |
+| 6.2 | **Governed semantic catalog (slice A implemented; B/C pending)** — versioned metrics, dimensions, grains, relationship roles, mandatory filters, and evidence; import dbt semantic artifacts | P0 | 7 d | Wrong role, fan-out double counting, and incompatible aggregation grain are detected |
 | 6.3 | **Clarification and abstention protocol** — structured ambiguity/unanswerable issues with a complete lifecycle; caller owns dialogue | P1 | 3 d | Required unresolved issues cannot release SQL under block policy |
 | 6.4 | **Safe bounded probing** — allowlisted probe templates with RLS, row/time/scan/count budgets and private audit metadata | P1 | 4 d | Opaque IDs can be grounded without exposing a free-form execution tool |
-| 6.5 | **Semantic evaluation and benchmark governance** — adjudicated question/intent cases, realistic mutations, multi-instance counterfactual databases, repair-regression metrics | P0 | 5 d | ≥100 cases; ≥25 ambiguous/unanswerable; ≥20 counterfactual; deterministic CI evaluator |
+| 6.5 | **Semantic evaluation and benchmark governance (runner and smoke corpus implemented; coverage expansion pending)** — adjudicated question/intent cases, realistic mutations, multi-instance counterfactual databases, repair-regression metrics | P0 | 5 d | ≥100 cases; ≥25 ambiguous/unanswerable; ≥20 counterfactual; deterministic CI evaluator |
 | 6.6 | **Resolved-turn context contract** — caller-owned current bindings, provenance, and supersession; no session store in core | P2 | 2 d | Stale intent cannot silently leak into a follow-up query |
 | 6.7 | **Validated template fingerprint** — canonical query-shape key bound to role, policy, catalogs, and intent | P1 | 2 d | Every security/semantic dependency invalidates cached validation |
 | 6.8 | **Monotonic repair acceptance** — one bounded LLM repair proposal is treated as untrusted; reparse and rerun every deterministic validator before applying it | P0 | 4 d | Accept only when blocking violations strictly decrease, no previously satisfied check regresses or becomes undecidable, edit boundaries hold, and final validation is idempotent; otherwise retain the original result |

@@ -566,6 +566,10 @@ mypy            # strict typing is blocking in CI
 python -m evals.run  # frozen safety/rewriting corpus and release thresholds
 ```
 
+For semantic correctness, run `python -m evals.semantic_run` from a checkout.
+See the [fixture and relation-grounding guide](evals/semantic/README.md) for the
+optional evidence annotation, what it measures, and its limitations.
+
 Where this is headed: [docs/ROADMAP.md](docs/ROADMAP.md) (phased enhancement
 plan). How v1 was built and scored: [docs/PLAN_AND_REVIEW.md](docs/PLAN_AND_REVIEW.md).
 

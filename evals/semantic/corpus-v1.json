@@ -61,7 +61,11 @@
       "adjudication": {"status": "accepted", "reviewer_count": 2, "rationale": "Top revenue requires descending measure order and limit two.", "source": "synthetic-v1"},
       "intent": {"measures": [{"aggregation": "sum", "column": "amount", "alias": "revenue"}], "dimensions": [{"column": "status"}], "ordering": [{"field": "revenue", "direction": "desc"}], "limit": 2, "expected_grain": ["status"]},
       "accepted_sql": ["SELECT status, SUM(amount) AS revenue FROM orders GROUP BY status ORDER BY revenue DESC LIMIT 2"],
-      "execution_oracle": {"comparators": ["ordered", "multiset"], "instance_ids": ["orders-one-to-one-v1", "orders-duplicates-and-fanout-v1"]},
+      "execution_oracle": {
+        "shown_relations": ["orders"],
+        "comparators": ["ordered", "multiset"],
+        "instance_ids": ["orders-one-to-one-v1", "orders-duplicates-and-fanout-v1"]
+      },
       "mutations": [{"mutation_id": "reverse-rank", "class": "wrong_top_k_order", "sql": "SELECT status, SUM(amount) AS revenue FROM orders GROUP BY status ORDER BY revenue ASC LIMIT 2", "expected_guard": "blocked", "expected_codes": ["intent_constraint_conflict"]}, {"mutation_id": "expand-top-k", "class": "wrong_limit", "sql": "SELECT status, SUM(amount) AS revenue FROM orders GROUP BY status ORDER BY revenue DESC LIMIT 5", "expected_guard": "blocked", "expected_codes": ["intent_constraint_conflict"]}]
     },
     {
@@ -89,7 +93,11 @@
       "adjudication": {"status": "accepted", "reviewer_count": 2, "rationale": "Joining line items before summing order amounts duplicates order-grain measures.", "source": "synthetic-v1"},
       "intent": {"measures": [{"aggregation": "sum", "column": "amount", "table": "orders", "alias": "revenue", "semantic_id": "order_revenue"}]},
       "accepted_sql": ["SELECT SUM(amount) AS revenue FROM orders"],
-      "execution_oracle": {"comparators": ["set", "multiset"], "instance_ids": ["orders-one-to-one-v1", "orders-duplicates-and-fanout-v1"]},
+      "execution_oracle": {
+        "shown_relations": ["orders"],
+        "comparators": ["set", "multiset"],
+        "instance_ids": ["orders-one-to-one-v1", "orders-duplicates-and-fanout-v1"]
+      },
       "mutations": [{"mutation_id": "join-fanout", "class": "fanout", "sql": "SELECT SUM(o.amount) AS revenue FROM orders AS o JOIN line_items AS li ON li.order_id = o.id", "expected_guard": "blocked", "expected_codes": ["fanout_aggregation_risk"]}]
     },
     {

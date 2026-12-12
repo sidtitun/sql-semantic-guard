@@ -32,6 +32,12 @@ ANSWERABILITY = frozenset({"answerable", "ambiguous", "unanswerable"})
 ADJUDICATION = frozenset({"accepted", "disputed", "excluded"})
 EXPECTED_GUARD = frozenset({"blocked", "known_gap"})
 COMPARATORS = frozenset({"ordered", "set", "multiset"})
+_SQLITE_CASE_MAP = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+
+
+def sqlite_relation_id(name: str) -> str:
+    """Use SQLite's ASCII-insensitive comparison for fixture relation names."""
+    return name.translate(_SQLITE_CASE_MAP)
 
 
 @dataclass(frozen=True)
@@ -117,6 +123,14 @@ def _validate_case(case: Any, seen: set[str]) -> dict[str, Any]:
             raise ValueError(f"{case_id}.execution_oracle.comparators is invalid")
         if not execution.get("instance_ids"):
             raise ValueError(f"{case_id}.execution_oracle.instance_ids must not be empty")
+        if "shown_relations" in execution:
+            path = f"{case_id}.execution_oracle.shown_relations"
+            shown = execution["shown_relations"]
+            if not isinstance(shown, list):
+                raise ValueError(f"{path} must be a list of fixture relation names")
+            names = [sqlite_relation_id(_require_string(name, path)) for name in shown]
+            if len(names) != len(set(names)):
+                raise ValueError(f"{path} must not contain duplicate relation names")
     return case
 
 

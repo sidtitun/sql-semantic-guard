@@ -123,7 +123,7 @@ measuring semantic failures with trustworthy evaluation oracles.*
 
 ---
 
-## Stop point: v1.0 → maintenance only
+## Stop point: v1.0 maintenance only
 
 **Scope freeze.** Finish the read-only Python guard and the supported PostgreSQL
 semantic-validation path. Preserve existing dialect support without expanding it
@@ -155,6 +155,9 @@ infrastructure are deferred unless needed to meet an exit criterion.
 
 ## Suggested release train
 
+The pre-v1.0 rows record suggested batches, not mandatory releases. The
+stop-point checklist above is the source of truth for what blocks v1.0.
+
 | Release | Contents | Theme |
 |---|---|---|
 | **v0.2** | Phase 0 (all) + 3.5 dbt importer + 2.7 shadow mode | *Trustworthy & installable*: tested adapters, PyPI, fuzzing, safe rollout |
@@ -164,7 +167,7 @@ infrastructure are deferred unless needed to meet an exit criterion.
 | **v0.6** | 6.5 semantic evaluation foundation + 6.1 typed intent checks + 6.8 monotonic repair acceptance | *Valid SQL and checked repair transitions* |
 | **v0.7** | 6.2 governed semantics + 6.9 semantic revision lifecycle + dbt semantic import | *Metrics, roles, grain, and definition changes are enforceable* |
 | **v0.8** | 6.3–6.4 and 6.6–6.7 | *Clarify, ground, remember safely, and cache safely* |
-| **v1.0** | Meet the [stop-point checklist](#stop-point-v10--maintenance-only), tag and switch to maintenance | *Feature development ends* |
+| **v1.0** | Meet the [stop-point checklist](#stop-point-v10-maintenance-only), tag and switch to maintenance | *Feature development ends* |
 
 ## Cross-cutting rules (apply to every item)
 

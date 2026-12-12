@@ -123,7 +123,40 @@ measuring semantic failures with trustworthy evaluation oracles.*
 
 ---
 
+## Stop point: v1.0 maintenance only
+
+**Scope freeze.** Finish the read-only Python guard and the supported PostgreSQL
+semantic-validation path. Preserve existing dialect support without expanding it
+for v1.0. The remaining feature work is approved join roles, multi-child
+fan-out and measure grain for documented shapes. Do not silently approve a
+protected check that is undecidable in block mode.
+
+- [ ] Positive controls pass and wrong-role/fan-out mutations are blocked for
+  each documented supported shape.
+- [ ] The evaluation includes at least 100 reviewed cases, including 25
+  ambiguous/unanswerable and 20 counterfactual cases (categories can overlap).
+  Publish the false-block denominator and meet the existing ≤2% gate on
+  adjudicated positives; do not substitute the smoke corpus for this gate.
+- [ ] The supported CI matrix, live PostgreSQL integration and the performance
+  gate pass, with no known release-blocking correctness or security issues.
+- [ ] Freeze public APIs and violation codes. Document support, unsupported
+  patterns, opt-in rollout and rollback, migration and release notes; verify
+  packaging and installation before tagging v1.0.
+
+Update this checklist and name the next blocker after each remaining PR. Once
+every item is complete and v1.0 is tagged, close active feature development.
+Maintain correctness/security fixes and dependency compatibility. Feature work
+reopens only for a specific adopter need or a measured gap, with maintainer
+approval. Research is a reference, not a reason to extend the release scope.
+
+Historical revisions, template caching, dbt/OSI import, live probing,
+additional clarification/repair orchestration, and new dialects or
+infrastructure are deferred unless needed to meet an exit criterion.
+
 ## Suggested release train
+
+The pre-v1.0 rows record suggested batches, not mandatory releases. The
+stop-point checklist above is the source of truth for what blocks v1.0.
 
 | Release | Contents | Theme |
 |---|---|---|
@@ -134,7 +167,7 @@ measuring semantic failures with trustworthy evaluation oracles.*
 | **v0.6** | 6.5 semantic evaluation foundation + 6.1 typed intent checks + 6.8 monotonic repair acceptance | *Valid SQL and checked repair transitions* |
 | **v0.7** | 6.2 governed semantics + 6.9 semantic revision lifecycle + dbt semantic import | *Metrics, roles, grain, and definition changes are enforceable* |
 | **v0.8** | 6.3–6.4 and 6.6–6.7 | *Clarify, ground, remember safely, and cache safely* |
-| **v1.0** | API freeze, stability guarantees, deprecation policy, security audit pass | *Boring by design* |
+| **v1.0** | Meet the [stop-point checklist](#stop-point-v10-maintenance-only), tag and switch to maintenance | *Feature development ends* |
 
 ## Cross-cutting rules (apply to every item)
 

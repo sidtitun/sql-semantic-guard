@@ -132,6 +132,31 @@ class OrderIntent:
 
 
 @dataclass(frozen=True)
+class DirectJoinIntent:
+    """Select a catalog-owned direct role from an independently resolved intent."""
+
+    role_id: str
+    catalog_digest: str
+    join_type: str = "inner"
+    direction: str = "forward"
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "role_id", _clean_identifier(self.role_id, "role_id"))
+        digest = _clean_identifier(self.catalog_digest, "catalog_digest").lower()
+        if len(digest) != 64 or any(value not in "0123456789abcdef" for value in digest):
+            raise ValueError("catalog_digest must be a SHA-256 hex digest")
+        object.__setattr__(self, "catalog_digest", digest)
+        join_type = self.join_type.lower().strip()
+        if join_type not in {"inner", "left"}:
+            raise ValueError("join_type must be inner or left")
+        object.__setattr__(self, "join_type", join_type)
+        direction = self.direction.lower().strip()
+        if direction not in {"forward", "reverse"}:
+            raise ValueError("direction must be forward or reverse")
+        object.__setattr__(self, "direction", direction)
+
+
+@dataclass(frozen=True)
 class QueryIntent:
     """An independently produced contract for what a query must answer."""
 
@@ -142,8 +167,11 @@ class QueryIntent:
     distinct: bool | None = None
     limit: int | None = None
     expected_grain: Sequence[str] = ()
+    direct_join: DirectJoinIntent | None = None
 
     def __post_init__(self) -> None:
+        if self.direct_join is not None and not isinstance(self.direct_join, DirectJoinIntent):
+            raise TypeError("direct_join must be a DirectJoinIntent or None")
         for name, expected_type in (
             ("measures", MeasureIntent),
             ("dimensions", DimensionIntent),
@@ -204,6 +232,18 @@ class QueryIntent:
             "distinct": self.distinct,
             "limit": self.limit,
             "expected_grain": list(self.expected_grain),
+            **(
+                {
+                    "direct_join": {
+                        "role_id": self.direct_join.role_id,
+                        "catalog_digest": self.direct_join.catalog_digest,
+                        "join_type": self.direct_join.join_type,
+                        "direction": self.direct_join.direction,
+                    }
+                }
+                if self.direct_join is not None
+                else {}
+            ),
         }
 
 

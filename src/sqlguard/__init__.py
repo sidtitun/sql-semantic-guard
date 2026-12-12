@@ -30,7 +30,14 @@ from sqlguard.catalog import Catalog, Column, ForeignKey, Table
 from sqlguard.cost import CostEstimator, EstimateInputs, HeuristicCostEstimator
 from sqlguard.errors import CatalogError, PolicyError, SQLGuardError, ValidationFailed
 from sqlguard.guard import SQLGuard
-from sqlguard.intent import DimensionIntent, FilterIntent, MeasureIntent, OrderIntent, QueryIntent
+from sqlguard.intent import (
+    DimensionIntent,
+    DirectJoinIntent,
+    FilterIntent,
+    MeasureIntent,
+    OrderIntent,
+    QueryIntent,
+)
 from sqlguard.policy import ColumnRule, Policy, PolicyOverlay, PolicySet, RLSRule
 from sqlguard.semantic_catalog import (
     RelationshipRole,
@@ -59,6 +66,7 @@ __version__ = "0.2.0"
 __all__ = [
     "SQLGuard",
     "QueryIntent",
+    "DirectJoinIntent",
     "MeasureIntent",
     "DimensionIntent",
     "FilterIntent",

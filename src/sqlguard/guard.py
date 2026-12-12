@@ -35,6 +35,7 @@ from sqlguard.semantic_catalog import (
     SemanticCatalogIndex,
     check_semantic_catalog,
 )
+from sqlguard.semantic_roles import check_direct_role
 from sqlguard.violations import (
     Code,
     QueryStats,
@@ -548,6 +549,20 @@ class SQLGuard:
         else:
             skipped.append("intent_checks")
 
+        proved_direct_role = None
+        if intent is not None and intent.direct_join is not None and stats.intent is not None:
+            proved_direct_role, role_finding = check_direct_role(
+                tree, intent.direct_join, self.semantic_index, params, policy.intent_enforcement
+            )
+            if role_finding is None:
+                stats.intent.confirmed.append("direct_join")
+            elif role_finding.code is Code.INTENT_UNDECIDABLE:
+                stats.intent.undecidable.append("direct_join")
+            else:
+                stats.intent.conflicting.append("direct_join")
+            if role_finding is not None:
+                violations.append(role_finding)
+
         if (
             intent is not None
             and self.semantic_index is not None
@@ -556,7 +571,12 @@ class SQLGuard:
             run.append("semantic_catalog")
             violations.extend(
                 check_semantic_catalog(
-                    tree, intent, self.semantic_index, params, policy.intent_enforcement
+                    tree,
+                    intent,
+                    self.semantic_index,
+                    params,
+                    policy.intent_enforcement,
+                    proved_direct_role=proved_direct_role,
                 )
             )
         else:
